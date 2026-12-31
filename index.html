@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meri Fitness Diary</title>
+<meta name="claude:search" content="Meri Fitness Diary is a daily fitness tracker in Roman Urdu. A person records weight, steps, water, sleep, exercise and notes by date and reviews totals and history. Entries are saved in the browser.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f1f5f4;--card:#fff;--ink:#12302b;--line:#c9d8d4;--a:#0f766e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1917;--card:#152522;--ink:#e3efec;--line:#2e4742;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1917;--card:#152522;--ink:#e3efec;--line:#2e4742;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{margin:0 0 12px}h2{font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card b{display:block;font-size:1.5rem;color:var(--a)}
+label{display:block;font-size:.9rem}
+input,textarea,select{width:100%;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:600 1rem system-ui;background:#0f766e;color:#fff;border:0;border-radius:8px;padding:10px 20px}
+.wide{grid-column:1/-1}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
+td button{padding:2px 10px;background:#a33}
+header{background:linear-gradient(135deg,#0f766e,#1e3a8a);color:#fff;border-radius:20px;padding:24px 20px;margin-bottom:14px}
+header h1{margin:0;font-size:1.9rem}header p{margin:4px 0 0}
+.card{border-radius:18px;box-shadow:0 4px 14px #0000001a}
+#stats .card{border-top:6px solid #0f766e}
+#stats .card:nth-child(2){border-top-color:#ea580c}
+#stats .card:nth-child(3){border-top-color:#2563eb}
+#stats .card:nth-child(4){border-top-color:#7c3aed}
+#stats .card:nth-child(5){border-top-color:#db2777}
+#stats b{font-size:2rem;color:var(--ink)}
+input,textarea,select{padding:12px;border-radius:12px}
+#save{padding:14px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#1e3a8a)}
+h2{margin:24px 0 10px}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<main>
+<header><h1>💪 Meri Fitness Diary</h1><p>Rozana thora, sehat behtar.</p></header>
+<div class="grid" id="stats"></div>
+<h2>Aaj ki entry</h2>
+<div class="card grid">
+<label>Tareekh<input id="date" type="date"></label>
+<label>Wazan (kg)<input id="weight" type="number" min="0" step="0.1"></label>
+<label>Qadam<input id="steps" type="number" min="0"></label>
+<label>Pani (glass)<input id="water" type="number" min="0"></label>
+<label>Neend (ghante)<input id="sleep" type="number" min="0" max="24" step="0.5"></label>
+<label>Warzish<select id="type"><option value="">Koi nahi</option><option>Walk</option><option>Running</option><option>Gym</option><option>Cycling</option><option>Cricket</option><option>Football</option><option>Yoga</option><option>Doosri</option></select></label>
+<label>Warzish (minute)<input id="mins" type="number" min="0"></label>
+<label class="wide">Khana aur notes<textarea id="note" rows="2"></textarea></label>
+<button class="wide" id="save">Save karein</button>
+<div class="wide" id="msg" aria-live="polite"></div>
+</div>
+<h2>Purana record</h2>
+<div class="card scroll"><table><thead><tr><th>Tareekh</th><th>Wazan</th><th>Qadam</th><th>Pani</th><th>Neend</th><th>Warzish</th><th>Notes</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),F=['weight','steps','water','sleep','type','mins','note'];
+let data={},armed='';
+try{data=JSON.parse(localStorage.getItem('fit-diary'))||{}}catch(e){}
+const now=new Date();$('date').value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+function store(){try{localStorage.setItem('fit-diary',JSON.stringify(data));return true}catch(e){return false}}
+function load(){const d=data[$('date').value]||{};F.forEach(f=>$(f).value=d[f]||'')}
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+function render(){
+const keys=Object.keys(data).sort().reverse(),week=keys.slice(0,7).map(k=>data[k]);
+const sum=f=>week.reduce((s,d)=>s+(+d[f]||0),0),avg=f=>{const v=week.filter(d=>d[f]);return v.length?Math.round(sum(f)/v.length*10)/10:'—'};
+const lw=keys.find(k=>data[k].weight);
+$('stats').replaceChildren(...[['Aakhri wazan (kg)',lw?data[lw].weight:'—'],['Ausat qadam',avg('steps')],['Ausat pani',avg('water')],['Ausat neend',avg('sleep')],['Warzish minute',sum('mins')]].map(([t,v])=>{const c=el('div',t);c.className='card';c.append(el('b',v));return c}));
+$('rows').replaceChildren(...keys.map(k=>{const d=data[k],tr=document.createElement('tr');
+[k,d.weight,d.steps,d.water,d.sleep,[d.type,d.mins&&d.mins+' min'].filter(Boolean).join(' '),d.note].forEach(v=>tr.append(el('td',v||'—')));
+const b=el('button',armed===k?'Pakka?':'✕');b.setAttribute('aria-label','Delete '+k);
+b.onclick=()=>{if(armed===k){delete data[k];armed='';store()}else armed=k;render()};
+const td=el('td','');td.append(b);tr.append(td);return tr}))}
+$('save').onclick=()=>{const k=$('date').value;if(!k){$('msg').textContent='Pehle tareekh chunein.';return}
+data[k]=Object.fromEntries(F.map(f=>[f,$(f).value]));$('msg').textContent=store()?'Save ho gaya.':'Is browser mein save nahi ho saka.';render()};
+$('date').onchange=load;load();render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
